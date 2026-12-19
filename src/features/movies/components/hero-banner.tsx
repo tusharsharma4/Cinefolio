@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -19,57 +19,75 @@ export function HeroBanner({ movies }: HeroBannerProps) {
   const { getByMediaId } = useWatchlist();
   const pathname = usePathname();
 
-  // Swipe and Drag handlers
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  // Swipe and Drag handlers with axis-lock so vertical mobile scrolling never jitters the hero
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const touchLastX = useRef<number | null>(null);
+  const axisLock = useRef<'x' | 'y' | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
 
   const minSwipeDistance = 50;
 
   const onDragStart = (e: React.TouchEvent | React.MouseEvent) => {
-    setTouchEnd(null);
-    setDragOffset(0);
+    axisLock.current = null;
+    touchLastX.current = null;
     if ('touches' in e) {
-      setTouchStart(e.targetTouches[0].clientX);
+      touchStartX.current = e.targetTouches[0].clientX;
+      touchStartY.current = e.targetTouches[0].clientY;
     } else {
-      setTouchStart(e.clientX);
+      touchStartX.current = e.clientX;
+      touchStartY.current = e.clientY;
       setIsDragging(true);
     }
   };
 
   const onDragMove = (e: React.TouchEvent | React.MouseEvent) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+
     if ('touches' in e) {
       const currentX = e.targetTouches[0].clientX;
-      setTouchEnd(currentX);
-      if (touchStart !== null) {
-        setDragOffset(currentX - touchStart);
+      const currentY = e.targetTouches[0].clientY;
+      const dx = currentX - touchStartX.current;
+      const dy = currentY - touchStartY.current;
+
+      if (axisLock.current === null) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        axisLock.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
       }
+
+      if (axisLock.current === 'y') return;
+
+      if (!isDragging) setIsDragging(true);
+      touchLastX.current = currentX;
+      setDragOffset(dx);
     } else if (isDragging) {
       const currentX = e.clientX;
-      setTouchEnd(currentX);
-      if (touchStart !== null) {
-        setDragOffset(currentX - touchStart);
-      }
+      touchLastX.current = currentX;
+      setDragOffset(currentX - touchStartX.current);
     }
   };
 
   const onDragEnd = () => {
-    setIsDragging(false);
-    if (!touchStart || !touchEnd) {
-      setDragOffset(0);
-      return;
-    }
-    const distance = touchStart - touchEnd;
+    const startX = touchStartX.current;
+    const endX = touchLastX.current;
+    const wasHorizontal = axisLock.current !== 'y';
 
+    setIsDragging(false);
+    setDragOffset(0);
+    touchStartX.current = null;
+    touchStartY.current = null;
+    touchLastX.current = null;
+    axisLock.current = null;
+
+    if (!wasHorizontal || startX === null || endX === null) return;
+
+    const distance = startX - endX;
     if (distance > minSwipeDistance) {
       setActiveIndex((current) => (current + 1) % movies.length);
     } else if (distance < -minSwipeDistance) {
       setActiveIndex((current) => (current - 1 + movies.length) % movies.length);
     }
-    setDragOffset(0);
-    setTouchStart(null);
-    setTouchEnd(null);
   };
 
   useEffect(() => {
@@ -86,7 +104,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
 
   return (
     <section
-      className="relative w-full h-[85svh] md:h-auto overflow-hidden bg-zinc-950 cursor-grab active:cursor-grabbing select-none group"
+      className="relative w-full h-[85svh] md:h-auto overflow-hidden bg-zinc-950 cursor-grab active:cursor-grabbing select-none touch-pan-y group"
       onTouchStart={onDragStart}
       onTouchMove={onDragMove}
       onTouchEnd={onDragEnd}
@@ -97,8 +115,8 @@ export function HeroBanner({ movies }: HeroBannerProps) {
     >
       {/* Horizontal Carousel Track */}
       <div
-        className={`flex w-full h-full ${isDragging ? '' : 'transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]'}`}
-        style={{ transform: `translateX(calc(-${activeIndex * 100}% + ${dragOffset}px))` }}
+        className={`flex w-full h-full will-change-transform ${isDragging ? '' : 'transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]'}`}
+        style={{ transform: `translate3d(calc(-${activeIndex * 100}% + ${dragOffset}px), 0, 0)` }}
       >
         {movies.map((movie, index) => {
           const genreText = movie.genres.length > 0 ? movie.genres.join(', ') : 'Action';
@@ -116,7 +134,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                       fill
                       priority={index === 0}
                       quality={90}
-                      className="object-cover object-center filter brightness-[0.99] saturate-[1.0] pointer-events-none"
+                      className="object-cover object-center pointer-events-none"
                       sizes="100vw"
                     />
                   </div>
@@ -128,7 +146,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                     fill
                     priority={index === 0}
                     quality={90}
-                    className="object-cover object-top filter brightness-[0.99] saturate-[1.0] pointer-events-none"
+                    className="object-cover object-top pointer-events-none"
                     sizes="100vw"
                   />
                 </div>
@@ -161,7 +179,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
 
                   {/* Metadata Row */}
                   <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 sm:gap-3 text-[11px] sm:text-sm font-semibold text-zinc-200 drop-shadow pointer-events-none">
-                    <div className="flex items-center gap-1.5 text-amber-400 bg-amber-400/10 px-2 py-0.5 sm:py-1 rounded-md backdrop-blur-sm">
+                    <div className="flex items-center gap-1.5 text-amber-400 bg-amber-400/15 px-2 py-0.5 sm:py-1 rounded-md md:backdrop-blur-sm">
                       <Star className="h-3 w-3 sm:h-4 sm:w-4 fill-amber-400 text-amber-400" />
                       <span className="text-white font-bold">{movie.voteAverage}/10</span>
                     </div>
@@ -205,7 +223,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                       }}
                       className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-md shrink-0 ${isLogged
                         ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 hover:bg-emerald-500/30'
-                        : 'bg-zinc-900/80 border-white/10 text-white hover:bg-zinc-800 hover:border-white/30 backdrop-blur-md'
+                        : 'bg-zinc-900/85 border-white/10 text-white hover:bg-zinc-800 hover:border-white/30 md:backdrop-blur-md'
                         }`}
                       title="Add to Watchlist"
                     >
@@ -215,7 +233,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                     <Link href={`/${(movie.mediaKind || 'movie') === 'movie' ? 'movies' : movie.mediaKind}/${movie.id}`} draggable={false}>
                       <button
                         type="button"
-                        className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-zinc-900/80 border border-white/10 text-white hover:bg-zinc-800 hover:border-white/30 transition-all hover:scale-105 active:scale-95 cursor-pointer backdrop-blur-md shadow-md shrink-0"
+                        className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-zinc-900/85 border border-white/10 text-white hover:bg-zinc-800 hover:border-white/30 transition-all hover:scale-105 active:scale-95 cursor-pointer md:backdrop-blur-md shadow-md shrink-0"
                         title="Details"
                       >
                         <Info className="h-5 w-5" />

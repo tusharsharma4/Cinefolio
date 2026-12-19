@@ -13,22 +13,12 @@ import { AuthModal } from '@/features/auth/components/auth-modal';
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   const { user, signOut } = useAuth();
   const { activeProfile, setIsPickerOpen, clearActiveProfile } = useProfile();
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   // Shortcut Ctrl+K / Cmd+K behavior:
   // If on /search, Ctrl+K / ESC goes back to Home (/)

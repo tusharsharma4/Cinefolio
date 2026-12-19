@@ -43,21 +43,21 @@ export function MovieCard({ movie, index, isPersonalCollection }: MovieCardProps
         <div className="relative overflow-hidden rounded-2xl group">
           {/* Base link for the poster */}
           <Link href={targetHref} className="block">
-            <Poster src={movie.posterPath} alt={movie.title} priority={index !== undefined && index < 8} />
+            <Poster src={movie.posterPath} alt={movie.title} priority={index !== undefined && index < 2} />
           </Link>
 
           {/* Quality or Age Badge */}
           {movie.qualityBadge && (
             <div className="absolute top-3 left-3 z-10 pointer-events-none">
-              <Badge variant="glass" className="bg-black/60 backdrop-blur-md border-white/20 text-[10px]">
+              <Badge variant="glass" className="bg-black/75 md:backdrop-blur-md border-white/20 text-[10px]">
                 {movie.qualityBadge}
               </Badge>
             </div>
           )}
 
-          {/* Hover Action Overlay */}
+          {/* Hover Action Overlay (Desktop only to prevent sticky touch hover & mobile blur lag) */}
           {!isPersonalCollection && (
-            <div className="absolute inset-0 flex items-center justify-center gap-3 bg-zinc-950/60 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 pointer-events-none">
+            <div className="hidden md:flex absolute inset-0 items-center justify-center gap-3 bg-zinc-950/60 opacity-0 backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 pointer-events-none">
               <Link 
                 href={`/play/${movie.mediaKind === 'anime' ? 'anime' : movie.mediaKind === 'tv' ? 'tv' : 'movie'}/${movie.id}${(movie.mediaKind === 'tv' || movie.mediaKind === 'anime') ? '/1/1' : ''}`}
                 className="flex h-12 w-12 items-center justify-center rounded-full bg-red-600 text-white shadow-lg shadow-red-600/40 transition-transform hover:scale-110 pointer-events-auto cursor-pointer"
