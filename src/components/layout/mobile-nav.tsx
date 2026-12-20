@@ -1,12 +1,11 @@
 'use client';
 
-import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Bookmark, Search, Calendar, BarChart3, User, History, Film } from 'lucide-react';
+import { Home, Bookmark, BarChart3, User, History, Film } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/auth-context';
 import { useProfile } from '@/features/profile/context/profile-context';
-import { AVATAR_OPTIONS, getAvatarOption } from '@/features/profile/types';
+import { getAvatarOption } from '@/features/profile/types';
 
 interface MobileNavProps {
   onOpenAuth?: (mode: 'login' | 'register') => void;
@@ -16,12 +15,6 @@ export function MobileNav({ onOpenAuth }: MobileNavProps) {
   const pathname = usePathname();
   const { user } = useAuth();
   const { activeProfile, setIsPickerOpen } = useProfile();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const navItems = [
     { title: 'Home', href: '/', icon: Home },
     { title: 'Anime', href: '/anime', icon: Film },
@@ -30,13 +23,9 @@ export function MobileNav({ onOpenAuth }: MobileNavProps) {
     { title: 'Stats', href: '/stats', icon: BarChart3 },
   ];
 
-  if (!mounted) {
-    return null;
-  }
-
   return (
-    <div className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-zinc-950/95 backdrop-blur-sm border-t border-white/10 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl transform-gpu">
-      <nav className="flex items-center justify-around max-w-md mx-auto">
+    <div className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-zinc-950 border-t border-white/10 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
+      <nav className="grid grid-cols-6 max-w-md mx-auto">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
@@ -44,9 +33,9 @@ export function MobileNav({ onOpenAuth }: MobileNavProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-11 flex-col items-center justify-center gap-1 flex-1 px-2 rounded-xl transition-all duration-200 select-none ${
+              className={`flex min-h-11 flex-col items-center justify-center gap-1 min-w-0 px-0.5 rounded-xl transition-colors duration-200 select-none ${
                 isActive
-                  ? 'text-red-500 font-semibold scale-105'
+                  ? 'text-red-500 font-semibold'
                   : 'text-zinc-400 hover:text-zinc-200 active:scale-95'
               }`}
             >
@@ -70,7 +59,7 @@ export function MobileNav({ onOpenAuth }: MobileNavProps) {
               onOpenAuth('login');
             }
           }}
-          className={`flex min-h-11 flex-col items-center justify-center gap-1 flex-1 px-2 rounded-xl transition-all duration-200 select-none text-zinc-400 hover:text-zinc-200 active:scale-95`}
+          className={`flex min-h-11 flex-col items-center justify-center gap-1 min-w-0 px-0.5 rounded-xl transition-colors duration-200 select-none text-zinc-400 hover:text-zinc-200 active:scale-95`}
         >
           <div className="relative flex items-center justify-center">
             {user && activeProfile ? (
@@ -91,7 +80,7 @@ export function MobileNav({ onOpenAuth }: MobileNavProps) {
               </div>
             )}
           </div>
-          <span className="text-[10px] tracking-tight leading-none max-w-[56px] truncate">
+          <span className="text-[10px] tracking-tight leading-none max-w-full truncate">
             {user && activeProfile ? activeProfile.name : user ? 'Profile' : 'Sign In'}
           </span>
         </button>

@@ -10,23 +10,24 @@ export function ScrollToTop() {
 
 
   useEffect(() => {
+    let visible: boolean | undefined;
+
     const toggleVisibility = () => {
-      // Show button when user scrolls down 300px
-      if (window.scrollY > 300) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
+      const next = window.scrollY > 300;
+      if (visible === next) return;
+      visible = next;
+      setIsVisible(next);
     };
 
-    window.addEventListener('scroll', toggleVisibility);
+    toggleVisibility();
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,
-      behavior: 'smooth',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
   };
 
@@ -37,9 +38,11 @@ export function ScrollToTop() {
   return (
     <button
       onClick={scrollToTop}
-      className={`fixed bottom-20 md:bottom-8 right-4 md:right-8 z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-zinc-900 border border-white/10 text-white shadow-xl shadow-black/50 transition-all duration-300 hover:bg-zinc-800 hover:scale-110 active:scale-95 ${
+      className={`fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-8 right-4 md:right-8 z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-zinc-900 border border-white/10 text-white shadow-xl shadow-black/50 transition-[opacity,translate,scale] duration-300 hover:bg-zinc-800 hover:scale-110 active:scale-95 ${
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'
       }`}
+      tabIndex={isVisible ? undefined : -1}
+      aria-hidden={!isVisible}
       aria-label="Scroll to top"
     >
       <ArrowUp className="h-5 w-5" />

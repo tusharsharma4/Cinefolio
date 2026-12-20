@@ -24,11 +24,7 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
   const [watchedSeasons, setWatchedSeasons] = React.useState<number[]>([]);
   const [isRatingsModalOpen, setIsRatingsModalOpen] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (toastMessage) {
@@ -39,17 +35,15 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
 
   if (validSeasons.length === 0) return null;
 
-  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
-
   const scrollLeft = () => {
     if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: -400, behavior: 'smooth' });
+      scrollContainerRef.current.scrollBy({ left: -400 });
     }
   };
 
   const scrollRight = () => {
     if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: 400, behavior: 'smooth' });
+      scrollContainerRef.current.scrollBy({ left: 400 });
     }
   };
 
@@ -167,7 +161,7 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
 
         <div 
           ref={scrollContainerRef}
-          className="w-full overflow-x-auto pb-6 -mx-4 sm:-mx-6 lg:-mx-16 px-4 sm:px-6 lg:px-16 scroll-smooth custom-scrollbar"
+          className="overflow-x-auto overscroll-x-contain pb-6 motion-safe:scroll-smooth custom-scrollbar"
         >
           <div className="flex gap-3.5 sm:gap-4 w-max">
           {displayedEpisodes.map((ep) => (
@@ -233,7 +227,7 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
       </div>
 
       {/* Ratings Modal */}
-      {isRatingsModalOpen && mounted && createPortal(
+      {isRatingsModalOpen && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="relative w-full max-w-4xl max-h-[90vh] bg-zinc-950 border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             
@@ -257,7 +251,7 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
       )}
 
       {/* Toast Notification */}
-      {toastMessage && mounted && createPortal(
+      {toastMessage && createPortal(
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-full bg-white text-zinc-950 font-bold text-sm shadow-2xl animate-in slide-in-from-bottom-4 fade-in duration-300 flex items-center gap-2">
           <Check className="w-4 h-4" />
           {toastMessage}

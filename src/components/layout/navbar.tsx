@@ -190,7 +190,7 @@ export function Navbar() {
 
           {/* Mobile Top Header Actions with Frosted Glass Floating Pill */}
           <div className="flex md:hidden items-center ml-auto">
-            <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 p-1.5 backdrop-blur-2xl shadow-xl shadow-black/30">
+            <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/95 p-1.5 shadow-xl shadow-black/30">
               <Link
                 href="/search"
                 className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold transition-all ${pathname === '/search'

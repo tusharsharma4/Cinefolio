@@ -110,7 +110,7 @@ export default function RootLayout({
             <WatchlistProvider>
               <CollectionsProvider>
                 <Navbar />
-                <main className="flex-1 pb-24 md:pb-0 data-[fullscreen=true]:pb-0">{children}</main>
+                <main className="min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 has-[[data-player]]:pb-0">{children}</main>
                 <Footer />
                 <ScrollToTop />
                 <ProfilePickerModal />

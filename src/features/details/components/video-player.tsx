@@ -172,20 +172,24 @@ export function VidLinkPlayer({
   const latestProgress = React.useRef({ time: startAt, duration: 0 });
   const lastSyncTime = React.useRef(0);
 
-  const resetHideTimer = React.useCallback(() => {
-    setShowControls(true);
+  const scheduleHide = React.useCallback(() => {
     if (hideControlsTimer.current) clearTimeout(hideControlsTimer.current);
     hideControlsTimer.current = setTimeout(() => {
       setShowControls(false);
     }, 3500);
   }, []);
 
+  const resetHideTimer = () => {
+    setShowControls(true);
+    scheduleHide();
+  };
+
   React.useEffect(() => {
-    resetHideTimer();
+    scheduleHide();
     return () => {
       if (hideControlsTimer.current) clearTimeout(hideControlsTimer.current);
     };
-  }, [resetHideTimer]);
+  }, [scheduleHide]);
 
   React.useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -276,7 +280,7 @@ export function VidLinkPlayer({
     <div 
       onMouseMove={resetHideTimer}
       onTouchStart={resetHideTimer}
-      className="w-full h-full min-h-[100dvh] overflow-hidden bg-black flex items-center justify-center relative select-none"
+      className="w-full h-full overflow-hidden bg-black flex items-center justify-center relative select-none"
     >
       {/* Loading Spinner */}
       {isLoading && !errorState && (
@@ -315,49 +319,52 @@ export function VidLinkPlayer({
         </div>
       )}
 
-      {/* Auto-fading Back Button Container */}
-      <div 
-        className={`absolute top-4 left-4 sm:top-6 sm:left-6 z-40 pt-[env(safe-area-inset-top,0px)] transition-all duration-300 pointer-events-auto ${
-          showControls ? 'opacity-100' : 'opacity-20 hover:opacity-100'
-        }`}
-        onMouseEnter={() => setShowControls(true)}
-      >
-        <BackButton onClick={() => {
-          const from = searchParams.get('from');
-          if (from) {
-            router.push(from);
-          } else {
-            const kind = type === 'anime' ? 'anime' : (type === 'tv' ? 'tv' : 'movies');
-            router.push(`/${kind}/${tmdbId}`);
-          }
-        }} />
-      </div>
+      <div className="absolute inset-x-0 top-[calc(1rem+env(safe-area-inset-top))] z-40 flex items-start gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-4">
+        {/* Auto-fading Back Button Container */}
+        <div
+          className={`shrink-0 transition-opacity duration-300 ${
+            showControls ? 'opacity-100' : 'opacity-20 hover:opacity-100'
+          }`}
+          onMouseEnter={() => setShowControls(true)}
+        >
+          <BackButton onClick={() => {
+            const from = searchParams.get('from');
+            if (from) {
+              router.push(from);
+            } else {
+              const kind = type === 'anime' ? 'anime' : (type === 'tv' ? 'tv' : 'movies');
+              router.push(`/${kind}/${tmdbId}`);
+            }
+          }} />
+        </div>
 
-      {/* Auto-fading Server Switcher */}
-      <div 
-        className={`absolute top-4 left-1/2 -translate-x-1/2 sm:top-6 z-40 pt-[env(safe-area-inset-top,0px)] transition-all duration-300 pointer-events-auto flex flex-wrap gap-2 justify-center w-full max-w-[90vw] ${
-          showControls ? 'opacity-100' : 'opacity-40 hover:opacity-100'
-        }`}
-        onMouseEnter={() => setShowControls(true)}
-      >
-        {PROVIDERS.filter(p => type === 'anime' ? true : p.id !== 'aniembed').map((provider) => (
-          <button
-            key={provider.id}
-            onClick={() => {
-              if (activeProviderId !== provider.id) {
-                setIsLoading(true);
-                setActiveProviderId(provider.id);
-              }
-            }}
-            className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium backdrop-blur-md transition-colors ${
-              activeProviderId === provider.id 
-                ? 'bg-red-600/90 text-white shadow-lg shadow-red-900/20 border border-red-500' 
-                : 'bg-zinc-900/60 text-zinc-300 hover:bg-zinc-800/80 hover:text-white border border-white/10'
-            }`}
-          >
-            {provider.name}
-          </button>
-        ))}
+        {/* Auto-fading Server Switcher */}
+        <div
+          className={`min-w-0 flex-1 transition-opacity duration-300 flex flex-wrap gap-2 justify-center ${
+            showControls ? 'opacity-100' : 'opacity-40 hover:opacity-100'
+          }`}
+          onMouseEnter={() => setShowControls(true)}
+        >
+          {PROVIDERS.filter(p => type === 'anime' ? true : p.id !== 'aniembed').map((provider) => (
+            <button
+              key={provider.id}
+              onClick={() => {
+                if (activeProviderId !== provider.id) {
+                  setIsLoading(true);
+                  setActiveProviderId(provider.id);
+                }
+              }}
+              className={`min-h-10 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium md:backdrop-blur-md transition-colors ${
+                activeProviderId === provider.id
+                  ? 'bg-red-600/90 text-white shadow-lg shadow-red-900/20 border border-red-500'
+                  : 'bg-zinc-900/60 text-zinc-300 hover:bg-zinc-800/80 hover:text-white border border-white/10'
+              }`}
+            >
+              {provider.name}
+            </button>
+          ))}
+        </div>
+
       </div>
 
       {iframeSrc && (
@@ -365,7 +372,7 @@ export function VidLinkPlayer({
           key={activeProviderId}
           src={iframeSrc}
           onLoad={() => setIsLoading(false)}
-          className="w-full h-full min-h-[100dvh] border-0"
+          className="w-full h-full border-0"
           allowFullScreen
           allow="encrypted-media; autoplay *; fullscreen *; accelerometer; gyroscope; picture-in-picture"
           title="Video Player"

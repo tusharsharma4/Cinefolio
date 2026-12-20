@@ -18,7 +18,7 @@ export default async function PlayTvPage({ params }: PlayTvPageProps) {
   const mediaTitle = show ? `${show.title} - S${season} E${episode}` : `Season ${season} Episode ${episode}`;
   
   return (
-    <div className="h-[100dvh] w-screen bg-black overflow-hidden relative">
+    <div data-player className="h-[100dvh] w-full bg-black overflow-hidden relative">
       <VidLinkPlayer 
         tmdbId={id} 
         type="tv" 

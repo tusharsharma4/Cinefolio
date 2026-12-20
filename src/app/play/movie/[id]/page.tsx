@@ -15,7 +15,7 @@ export default async function PlayMoviePage({ params }: PlayMoviePageProps) {
   const movie = await TmdbService.getMovieDetails(id);
   
   return (
-    <div className="h-[100dvh] w-screen bg-black overflow-hidden relative">
+    <div data-player className="h-[100dvh] w-full bg-black overflow-hidden relative">
       <VidLinkPlayer 
         tmdbId={id} 
         type="movie" 
