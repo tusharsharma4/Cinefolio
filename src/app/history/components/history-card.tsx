@@ -40,7 +40,15 @@ export function HistoryCard({ item, onRemove }: HistoryCardProps) {
     <div className={`relative group flex gap-4 p-4 rounded-2xl border border-white/5 bg-zinc-900/40 hover:bg-zinc-900/80 transition-all duration-300 ${isRemoving ? 'opacity-50 pointer-events-none' : ''}`}>
       {/* Poster */}
       <Link href={linkUrl} className="shrink-0 relative w-24 sm:w-28 rounded-lg overflow-hidden border border-white/10 shadow-lg aspect-[2/3]">
-        <img src={item.posterPath} alt={item.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <img
+          src={item.posterPath
+            ?.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w342/')
+            .replace('image.tmdb.org/t/p/w500/', 'image.tmdb.org/t/p/w342/')}
+          alt={item.title}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+        />
         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
           <Play className="w-8 h-8 text-white fill-white drop-shadow-md" />
         </div>

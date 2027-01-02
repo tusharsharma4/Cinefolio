@@ -60,8 +60,12 @@ export function RecordsAnalytics({ items }: RecordsAnalyticsProps) {
             >
               <div className="w-16 shrink-0 aspect-[2/3] rounded-lg overflow-hidden border border-white/10 bg-zinc-800">
                 <img
-                  src={item.posterPath}
+                  src={item.posterPath
+                    .replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w342/')
+                    .replace('image.tmdb.org/t/p/w500/', 'image.tmdb.org/t/p/w342/')}
                   alt={item.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>

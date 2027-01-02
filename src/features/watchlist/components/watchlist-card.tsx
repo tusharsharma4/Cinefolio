@@ -25,26 +25,29 @@ export function WatchlistCard({ item, onEdit, onDelete, index = 0, isPersonalCol
     <div className="group relative flex flex-col space-y-2.5 transition-all">
       {/* Poster Image Container */}
       <div className="relative block aspect-[2/3] overflow-hidden rounded-2xl bg-zinc-900">
-        <Image
-          src={item.posterPath}
-          alt={item.title}
-          fill
-          priority={index < 8}
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-110"
-        />
+        <Link href={targetHref} className="block w-full h-full">
+          <Image
+            src={item.posterPath.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w500/')}
+            alt={item.title}
+            fill
+            loading={index < 4 ? 'eager' : 'lazy'}
+            decoding={index < 4 ? 'sync' : 'async'}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </Link>
 
         {/* Top-Left Status Badge */}
         {!isPersonalCollection && (
-          <div className="absolute top-2 left-2 z-10">
-            <Badge className={`backdrop-blur-md border text-[10px] font-bold shadow-md ${statusCfg.badgeClass}`}>
+          <div className="absolute top-2 left-2 z-10 pointer-events-none">
+            <Badge className={`md:backdrop-blur-md border text-[10px] font-bold shadow-md ${statusCfg.badgeClass}`}>
               <span className="mr-1">{statusCfg.emoji}</span> {statusCfg.label}
             </Badge>
           </div>
         )}
 
-        {/* Hover Action Overlay */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950/80 opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:opacity-100 p-4 text-center">
+        {/* Hover Action Overlay (desktop only for smooth mobile scroll & tap) */}
+        <div className="hidden md:flex absolute inset-0 flex-col items-center justify-center bg-zinc-950/80 opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:opacity-100 p-4 text-center">
           
           {/* Main Play Link */}
           {!isPersonalCollection && (

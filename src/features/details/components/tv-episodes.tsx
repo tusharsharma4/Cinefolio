@@ -164,17 +164,21 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
           className="overflow-x-auto overscroll-x-contain pb-6 motion-safe:scroll-smooth custom-scrollbar"
         >
           <div className="flex gap-3.5 sm:gap-4 w-max">
-          {displayedEpisodes.map((ep) => (
+          {displayedEpisodes.map((ep, index) => (
             <div key={ep.id} className="w-[230px] sm:w-[320px] shrink-0 group flex flex-col gap-2.5 sm:gap-3">
               {/* Thumbnail Container */}
               <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-zinc-900 border border-white/10 transition-transform group-hover:border-white/20">
                 {(ep.stillPath || fallbackImage) ? (
                   <Image
-                    src={ep.stillPath || fallbackImage || ''}
+                    src={(ep.stillPath || fallbackImage || '')
+                      .replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w500/')
+                      .replace('image.tmdb.org/t/p/original/', 'image.tmdb.org/t/p/w780/')}
                     alt={ep.name}
                     fill
                     sizes="(max-width: 640px) 230px, 320px"
-                    className="object-cover filter brightness-90 group-hover:brightness-110 transition-all duration-300 group-hover:scale-105"
+                    loading={index < 3 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className="object-cover brightness-90 group-hover:brightness-110 transition-all duration-300 group-hover:scale-105"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-zinc-700">
@@ -185,12 +189,12 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-100" />
                 
                 {/* Overlay Meta */}
-                <div className="absolute top-2 left-2 px-1.5 sm:px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[9px] sm:text-[10px] font-bold text-white tracking-wider border border-white/10">
+                <div className="absolute top-2 left-2 px-1.5 sm:px-2 py-0.5 rounded-md bg-black/75 md:backdrop-blur-md text-[9px] sm:text-[10px] font-bold text-white tracking-wider border border-white/10">
                   E{ep.episodeNumber}
                 </div>
                 
                 {ep.runtime && (
-                  <div className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-md text-[9px] sm:text-[10px] font-semibold text-zinc-300">
+                  <div className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 md:backdrop-blur-md text-[9px] sm:text-[10px] font-semibold text-zinc-300">
                     {ep.runtime}m
                   </div>
                 )}
@@ -198,16 +202,20 @@ export function TvEpisodes({ tmdbId, seasons, allEpisodes, fallbackImage, mediaK
                 {/* Play Button Overlay */}
                 <Link 
                   href={`/play/${mediaKind}/${tmdbId}/${activeSeason}/${ep.episodeNumber}`}
-                  className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/20 text-white backdrop-blur-[2px] transition-all opacity-0 group-hover:opacity-100 cursor-pointer z-10"
+                  className="hidden md:flex absolute inset-0 items-center justify-center bg-black/40 hover:bg-black/20 text-white backdrop-blur-[2px] transition-all opacity-0 group-hover:opacity-100 cursor-pointer z-10"
                 >
                   <div className="p-3 sm:p-4 rounded-full bg-red-600 shadow-xl border border-red-500/50 transform group-hover:scale-110 transition-transform">
                     <Play className="w-6 h-6 sm:w-8 sm:h-8 fill-current" />
                   </div>
                 </Link>
-                
+                <Link
+                  href={`/play/${mediaKind}/${tmdbId}/${activeSeason}/${ep.episodeNumber}`}
+                  aria-label={`Play episode ${ep.episodeNumber}: ${ep.name}`}
+                  className="md:hidden absolute inset-0 z-10"
+                />
                 
                 {/* Secondary Actions */}
-                <button className={`absolute top-2 right-2 p-1.5 rounded-full border backdrop-blur-md transition-colors z-20 ${isSeasonWatched ? 'bg-white text-zinc-950 border-white opacity-100' : 'bg-black/40 hover:bg-black/80 border-white/10 text-white opacity-0 group-hover:opacity-100'}`}>
+                <button className={`absolute top-2 right-2 p-1.5 rounded-full border md:backdrop-blur-md transition-colors z-20 ${isSeasonWatched ? 'bg-white text-zinc-950 border-white opacity-100' : 'bg-black/60 hover:bg-black/80 border-white/10 text-white opacity-0 group-hover:opacity-100'}`}>
                   {isSeasonWatched ? <Check className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>

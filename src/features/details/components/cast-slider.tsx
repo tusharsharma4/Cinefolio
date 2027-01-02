@@ -22,15 +22,17 @@ export function CastSlider({ cast }: CastSliderProps) {
       {/* Horizontal scroll container */}
       <div className="w-full overflow-x-auto scrollbar-none pl-4 sm:pl-8 lg:pl-16 pb-4">
         <div className="flex gap-4 sm:gap-8 w-max pr-4 sm:pr-8 lg:pr-16">
-          {cast.map((actor) => (
+          {cast.map((actor, index) => (
             <div key={actor.id} className="flex flex-col items-center group w-20 sm:w-32">
               <div className="relative w-16 h-16 sm:w-28 sm:h-28 rounded-full overflow-hidden mb-2 sm:mb-3 border-2 border-transparent group-hover:border-white/20 transition-all shadow-xl group-hover:shadow-2xl group-hover:-translate-y-1">
                 {actor.profilePath ? (
                   <Image
-                    src={actor.profilePath}
+                    src={actor.profilePath.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w185/')}
                     alt={actor.name}
                     fill
-                    sizes="112px"
+                    sizes="(max-width: 640px) 64px, 112px"
+                    loading={index < 4 ? 'eager' : 'lazy'}
+                    decoding="async"
                     className="object-cover"
                   />
                 ) : (

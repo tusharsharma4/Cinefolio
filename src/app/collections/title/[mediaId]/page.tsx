@@ -43,8 +43,12 @@ export default function PersonalMediaDetail() {
         <div className="absolute inset-0 top-0 h-[60vh] w-full z-0 opacity-20 pointer-events-none">
           <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0c] via-[#0a0a0c]/80 to-transparent z-10" />
           <img
-            src={`https://image.tmdb.org/t/p/w1280${item.backdropPath}`}
+            src={item.backdropPath.startsWith('http')
+              ? item.backdropPath.replace('image.tmdb.org/t/p/original/', 'image.tmdb.org/t/p/w1280/')
+              : `https://image.tmdb.org/t/p/w1280${item.backdropPath}`}
             alt=""
+            decoding="sync"
+            fetchPriority="high"
             className="w-full h-full object-cover"
           />
         </div>
@@ -116,7 +120,17 @@ export default function PersonalMediaDetail() {
                   <div className="flex flex-wrap gap-2">
                     {item.favoriteCharacters.map(char => (
                       <div key={char.id} className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-200">
-                        {char.profilePath && <img src={`https://image.tmdb.org/t/p/w45${char.profilePath}`} className="w-5 h-5 rounded-full object-cover" />}
+                        {char.profilePath && (
+                          <img
+                            src={char.profilePath.startsWith('http')
+                              ? char.profilePath.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w185/')
+                              : `https://image.tmdb.org/t/p/w185${char.profilePath}`}
+                            alt={char.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-5 h-5 rounded-full object-cover"
+                          />
+                        )}
                         <span className="text-sm font-medium">{char.name}</span>
                       </div>
                     ))}
@@ -149,7 +163,17 @@ export default function PersonalMediaDetail() {
                     {col.items.slice(0, 3).map((ci, idx) => {
                       const item = getByMediaId(ci.mediaId);
                       return item?.posterPath ? (
-                        <img key={ci.mediaId} src={`https://image.tmdb.org/t/p/w200${item.posterPath}`} className={`w-11 h-16 object-cover rounded-md shadow-md ${idx > 0 ? '-ml-4' : ''}`} style={{ zIndex: 3 - idx }} />
+                        <img
+                          key={ci.mediaId}
+                          src={item.posterPath.startsWith('http')
+                            ? item.posterPath.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w185/').replace('image.tmdb.org/t/p/w500/', 'image.tmdb.org/t/p/w185/')
+                            : `https://image.tmdb.org/t/p/w185${item.posterPath}`}
+                          alt={item.title}
+                          loading="lazy"
+                          decoding="async"
+                          className={`w-11 h-16 object-cover rounded-md shadow-md ${idx > 0 ? '-ml-4' : ''}`}
+                          style={{ zIndex: 3 - idx }}
+                        />
                       ) : null;
                     })}
                   </div>

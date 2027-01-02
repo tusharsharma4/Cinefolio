@@ -11,6 +11,7 @@ import { useAuth } from '@/features/auth/context/auth-context';
 import { useProfile } from '@/features/profile/context/profile-context';
 import { AVATAR_OPTIONS, getAvatarOption } from '@/features/profile/types';
 import { AuthModal } from '@/features/auth/components/auth-modal';
+import { useScrollHide } from '@/hooks/use-scroll-direction';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -21,6 +22,10 @@ export function Navbar() {
 
   const { user, signOut } = useAuth();
   const { activeProfile, setIsPickerOpen, clearActiveProfile } = useProfile();
+  const isBarsHidden = useScrollHide({
+    resetKey: pathname,
+    disabled: isDropdownOpen || isAuthModalOpen,
+  });
 
   // Shortcut Ctrl+K / Cmd+K behavior:
   // If on /search, Ctrl+K / ESC goes back to Home (/)
@@ -41,7 +46,14 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [pathname, router]);
 
-  const headerClasses = 'fixed top-0 z-50 w-full py-1.5 md:py-2 bg-transparent border-transparent pointer-events-none';
+  const isHome = pathname === '/';
+  const headerClasses = `fixed top-0 z-50 w-full py-1.5 md:py-2 transition-transform duration-300 ease-out will-change-transform motion-reduce:transition-none md:translate-y-0 md:bg-transparent md:backdrop-blur-none md:border-b-0 md:pointer-events-none ${
+    isHome
+      ? 'bg-zinc-950 border-b border-white/10'
+      : 'bg-transparent border-transparent pointer-events-none'
+  } ${
+    isBarsHidden ? '-translate-y-full' : 'translate-y-0'
+  }`;
 
   const navItems = [
     { title: 'Home', href: '/', icon: Home },
@@ -63,17 +75,17 @@ export function Navbar() {
     <>
       <header className={`${headerClasses} pt-[env(safe-area-inset-top)]`}>
         <div className="mx-auto flex h-12 md:h-16 max-w-[1600px] items-center justify-between px-4 sm:px-8 lg:px-12">
-          {pathname === '/' && (
+          {isHome && (
             <Link
               href="/"
-              className="flex size-11 items-center justify-center rounded-full select-none pointer-events-auto motion-safe:transition-transform motion-safe:hover:scale-110 motion-safe:active:scale-95"
+              className="flex size-9 md:size-11 items-center justify-center rounded-full select-none pointer-events-auto motion-safe:transition-transform motion-safe:hover:scale-110 motion-safe:active:scale-95"
             >
               <Image
                 src={logo}
                 alt="Cinefolio home"
                 width={32}
                 height={36}
-                className="h-7 w-auto md:h-9 drop-shadow-[0_0_6px_rgba(255,35,45,0.4)]"
+                className="h-6 w-auto md:h-9 drop-shadow-[0_0_6px_rgba(255,35,45,0.4)]"
               />
             </Link>
           )}
@@ -232,51 +244,32 @@ export function Navbar() {
             </nav>
           </div>
 
-          {/* Mobile Top Header Actions - Compact Floating Pill */}
-          <div className="flex md:hidden items-center ml-auto pointer-events-auto">
-            <div className="flex items-center gap-1 rounded-full border border-white/15 bg-zinc-950/90 p-1 shadow-lg shadow-black/40 transform-gpu">
-              <Link
-                href="/search"
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors active:scale-95 ${pathname === '/search'
-                  ? 'bg-white text-zinc-950 shadow-sm'
-                  : 'text-zinc-300 hover:text-white'
-                  }`}
-                aria-label="Search"
-              >
-                <Search className="h-3.5 w-3.5" />
-              </Link>
-
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearActiveProfile();
-                    signOut();
-                  }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-red-400 hover:bg-red-500/20 active:scale-95 transition-colors cursor-pointer"
-                  aria-label="Log Out"
-                  title="Log Out"
-                >
-                  <LogOut className="h-3.5 w-3.5 text-red-400" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => handleOpenAuth('login')}
-                  className="flex h-8 items-center gap-1 rounded-full bg-red-600 px-3 text-[11px] font-bold text-white hover:bg-red-500 active:scale-95 transition-colors shadow-sm cursor-pointer"
-                >
-                  <LogIn className="h-3 w-3" />
-                  <span>Sign In</span>
-                </button>
-              )}
-            </div>
+          {/* Mobile Top Header Action - Search Only */}
+          <div
+            className={`flex md:hidden items-center ml-auto pointer-events-auto transition-opacity duration-200 motion-reduce:transition-none ${
+              isBarsHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+          >
+            <Link
+              href="/search"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-lg shadow-black/30 transition-colors active:scale-95 transform-gpu ${
+                pathname === '/search'
+                  ? 'border-white/30 bg-white text-zinc-950'
+                  : isHome
+                    ? 'border-white/15 bg-white/10 text-zinc-100 hover:bg-white/15 hover:text-white'
+                    : 'border-white/15 bg-zinc-950/65 backdrop-blur-md text-zinc-100 hover:bg-zinc-900/75 hover:text-white'
+              }`}
+              aria-label="Search"
+            >
+              <Search className="h-4 w-4" />
+            </Link>
           </div>
 
         </div>
       </header>
 
       {/* Mobile Bottom Navigation Bar (Independent of top header) */}
-      <MobileNav onOpenAuth={handleOpenAuth} />
+      <MobileNav onOpenAuth={handleOpenAuth} hidden={isBarsHidden} />
 
       {/* Supabase Authentication Modal */}
       <AuthModal

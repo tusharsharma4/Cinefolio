@@ -1,14 +1,14 @@
 'use client';
 
 import * as React from 'react';
-import { Sparkles, Check } from 'lucide-react';
+import { Check, LogOut } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/auth-context';
 import { useProfile } from '../context/profile-context';
 import { AVATAR_OPTIONS, getAvatarOption } from '../types';
 
 export function ProfilePickerModal() {
-  const { user } = useAuth();
-  const { activeProfile, isPickerOpen, isSetupCompleted, setIsPickerOpen, saveProfileAvatar } = useProfile();
+  const { user, signOut } = useAuth();
+  const { activeProfile, isPickerOpen, isSetupCompleted, setIsPickerOpen, saveProfileAvatar, clearActiveProfile } = useProfile();
   
   const [profileName, setProfileName] = React.useState('');
   const [selectedAvatarId, setSelectedAvatarId] = React.useState('avatar-lorelei-1');
@@ -153,6 +153,23 @@ export function ProfilePickerModal() {
               {isSaving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
+
+          {user && (
+            <div className="pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPickerOpen(false);
+                  clearActiveProfile();
+                  signOut();
+                }}
+                className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
         </form>
 
       </div>

@@ -27,15 +27,34 @@ export function CollectionCard({ collection }: CollectionCardProps) {
         
         {/* Cover Generation */}
         {collection.coverPath ? (
-          <img src={collection.coverPath} alt={collection.name} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+          <img
+            src={collection.coverPath.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w500/')}
+            alt={collection.name}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+          />
         ) : posters.length >= 4 ? (
           <div className="grid grid-cols-2 grid-rows-2 w-full h-full gap-0.5 opacity-80 group-hover:opacity-100 transition-opacity bg-zinc-950">
             {posters.map((p, i) => (
-              <img key={i} src={p} alt="Cover piece" className="w-full h-full object-cover" />
+              <img
+                key={i}
+                src={p.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w342/')}
+                alt="Cover piece"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
             ))}
           </div>
         ) : posters.length > 0 ? (
-          <img src={posters[0]} alt={collection.name} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+          <img
+            src={posters[0].replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w500/')}
+            alt={collection.name}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-zinc-900 text-zinc-700 group-hover:text-zinc-500 transition-colors">
             <Film className="w-12 h-12 opacity-50" />

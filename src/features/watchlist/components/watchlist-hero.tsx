@@ -15,6 +15,8 @@ interface WatchlistHeroProps {
 
 export function WatchlistHero({ items, onOpenItem }: WatchlistHeroProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null);
+  const [firstImageReady, setFirstImageReady] = useState(false);
   const [dynamicLogos, setDynamicLogos] = useState<Record<string, string | null>>({});
 
   // Auto-cycle logic
@@ -22,25 +24,14 @@ export function WatchlistHero({ items, onOpenItem }: WatchlistHeroProps) {
     if (!items || items.length <= 1) return;
     
     const interval = setInterval(() => {
-      setActiveIndex((current) => (current + 1) % items.length);
+      setOutgoingIndex(activeIndex);
+      setActiveIndex((activeIndex + 1) % items.length);
     }, 6000);
 
     return () => clearInterval(interval);
-  }, [items]);
+  }, [items, activeIndex]);
 
-  if (!items || items.length === 0) {
-    return (
-      <section className="relative w-full h-[50vh] bg-zinc-950 flex flex-col items-center justify-center border-b border-white/5">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-zinc-900 via-zinc-950 to-zinc-950 opacity-50" />
-        <Bookmark className="w-16 h-16 text-zinc-800 mb-4" />
-        <h2 className="text-2xl font-bold text-zinc-400 z-10">Your cinematic journey awaits</h2>
-        <p className="text-zinc-600 mt-2 z-10 max-w-md text-center">Add movies and shows to your library to see them featured here.</p>
-      </section>
-    );
-  }
-
-  const currentItem = items[activeIndex];
-  const statusConfig = currentItem?.status ? WATCH_STATUS_CONFIG[currentItem.status] : null;
+  const currentItem = items?.[activeIndex];
 
   // Dynamically fetch missing logos for older items in the local watchlist
   useEffect(() => {
@@ -51,33 +42,55 @@ export function WatchlistHero({ items, onOpenItem }: WatchlistHeroProps) {
     });
   }, [currentItem, dynamicLogos]);
 
+  if (!items || items.length === 0 || !currentItem) {
+    return (
+      <section className="relative w-full h-[50vh] bg-zinc-950 flex flex-col items-center justify-center border-b border-white/5">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-zinc-900 via-zinc-950 to-zinc-950 opacity-50" />
+        <Bookmark className="w-16 h-16 text-zinc-800 mb-4" />
+        <h2 className="text-2xl font-bold text-zinc-400 z-10">Your cinematic journey awaits</h2>
+        <p className="text-zinc-600 mt-2 z-10 max-w-md text-center">Add movies and shows to your library to see them featured here.</p>
+      </section>
+    );
+  }
+
+  const statusConfig = currentItem?.status ? WATCH_STATUS_CONFIG[currentItem.status] : null;
   const activeLogo = currentItem.logoPath || dynamicLogos[currentItem.mediaId];
 
   return (
     <section className="relative w-full overflow-hidden bg-[#10161a] min-h-[70vh] lg:min-h-[80vh]">
-      {/* Background Slides */}
+      {/* Background Slides (render only active, outgoing, and adjacent slides to avoid downloading all backdrops) */}
       <div className="absolute inset-0 z-0 bg-[#10161a]">
-      {items.map((item, index) => (
-        <div
-          key={item.mediaId}
-          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-            index === activeIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          {item.backdropPath ? (
-            <Image
-              src={item.backdropPath}
-              alt={item.title}
-              fill
-              priority={index === 0}
-              className="object-cover object-center opacity-70"
-              sizes="100vw"
-            />
-          ) : (
-            <div className="w-full h-full bg-[#10161a]" />
-          )}
-        </div>
-      ))}
+      {items.map((item, index) => {
+        const isActive = index === activeIndex;
+        const distance = (index - activeIndex + items.length) % items.length;
+        if (!isActive && index !== outgoingIndex && !(firstImageReady && (distance === 1 || distance === items.length - 1))) return null;
+
+        return (
+          <div
+            key={item.mediaId}
+            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+              isActive ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            {item.backdropPath ? (
+              <Image
+                src={item.backdropPath.replace('image.tmdb.org/t/p/original/', 'image.tmdb.org/t/p/w1280/')}
+                alt={item.title}
+                fill
+                loading={isActive ? 'eager' : 'lazy'}
+                decoding={isActive ? 'sync' : 'async'}
+                fetchPriority={isActive ? 'high' : 'low'}
+                onLoad={() => setFirstImageReady(true)}
+                onError={() => setFirstImageReady(true)}
+                className="object-cover object-center opacity-70"
+                sizes="100vw"
+              />
+            ) : (
+              <div className="w-full h-full bg-[#10161a]" />
+            )}
+          </div>
+        );
+      })}
 
       {/* Cinematic Vignette Overlay Gradients */}
       <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#10161a] via-[#10161a]/60 to-transparent pointer-events-none" />
@@ -109,9 +122,11 @@ export function WatchlistHero({ items, onOpenItem }: WatchlistHeroProps) {
           {activeLogo ? (
             <div className="relative h-16 w-40 sm:h-20 sm:w-56 md:h-28 md:w-72 lg:h-32 lg:w-[350px] mb-2 drop-shadow-2xl">
               <Image 
-                src={activeLogo} 
+                src={activeLogo.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w500/')} 
                 alt={currentItem.title}
                 fill
+                loading="eager"
+                decoding="sync"
                 className="object-contain object-left"
                 sizes="(max-width: 768px) 250px, 350px"
               />
@@ -165,7 +180,10 @@ export function WatchlistHero({ items, onOpenItem }: WatchlistHeroProps) {
           {items.map((_, i) => (
             <button
               key={i}
-              onClick={() => setActiveIndex(i)}
+              onClick={() => {
+                setOutgoingIndex(activeIndex);
+                setActiveIndex(i);
+              }}
               className={`h-1.5 rounded-full transition-all duration-500 ${
                 i === activeIndex ? 'w-8 bg-red-600' : 'w-2 bg-zinc-600 hover:bg-zinc-400'
               }`}

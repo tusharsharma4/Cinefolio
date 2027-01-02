@@ -65,8 +65,12 @@ export function PeopleAnalytics({ items }: PeopleAnalyticsProps) {
                 <div className="w-11 h-11 rounded-lg overflow-hidden bg-zinc-800 shrink-0 border border-white/10">
                   {data.person.profilePath ? (
                     <img
-                      src={data.person.profilePath}
+                      src={data.person.profilePath
+                        .replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w185/')
+                        .replace('image.tmdb.org/t/p/w500/', 'image.tmdb.org/t/p/w185/')}
                       alt={data.person.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   ) : (

@@ -46,11 +46,12 @@ export function HeroDetails({ media, mediaKind }: HeroDetailsProps) {
       {/* Immersive Backdrop */}
       <div className="absolute inset-0 z-0 h-full w-full">
         <Image
-          src={media.backdropPath}
+          src={media.backdropPath.replace('image.tmdb.org/t/p/original/', 'image.tmdb.org/t/p/w1280/')}
           alt={media.title}
           fill
-          priority
-          quality={90}
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
           className="object-cover object-top opacity-70"
           sizes="100vw"
         />
@@ -70,12 +71,13 @@ export function HeroDetails({ media, mediaKind }: HeroDetailsProps) {
             {media.logoPath ? (
               <div className="relative h-14 w-40 sm:h-28 sm:w-72 md:h-32 md:w-80 lg:h-40 lg:w-[400px] mb-2 drop-shadow-2xl">
                 <Image 
-                  src={media.logoPath} 
+                  src={media.logoPath.replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w500/')} 
                   alt={media.title}
                   fill
                   className="object-contain object-left"
                   sizes="(max-width: 768px) 240px, 400px"
-                  priority
+                  loading="eager"
+                  decoding="sync"
                 />
               </div>
             ) : (
@@ -148,7 +150,7 @@ export function HeroDetails({ media, mediaKind }: HeroDetailsProps) {
           </div>
 
           {/* Right Side: Detailed Metadata Box */}
-          <div className="w-full lg:w-72 rounded-xl bg-zinc-900/60 border border-white/10 p-3.5 sm:p-4 backdrop-blur-md shrink-0 mt-4 lg:mt-0">
+          <div className="w-full lg:w-72 rounded-xl bg-zinc-900/75 border border-white/10 p-3.5 sm:p-4 md:backdrop-blur-md shrink-0 mt-4 lg:mt-0">
             <div className="space-y-2.5 sm:space-y-3">
               {metaItems.map((item, i) => (
                 <div key={i} className="flex items-center justify-between border-b border-white/5 pb-2.5 last:border-0 last:pb-0">

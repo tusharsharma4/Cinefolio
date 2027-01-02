@@ -96,8 +96,12 @@ export function CollectionAnalytics({ collections, items }: CollectionAnalyticsP
         >
           <div className="w-12 aspect-[2/3] rounded-md overflow-hidden border border-white/10 shrink-0 bg-zinc-800">
             <img
-              src={data.mostCollectedItem.posterPath}
+              src={data.mostCollectedItem.posterPath
+                .replace('image.tmdb.org/t/p/w780/', 'image.tmdb.org/t/p/w342/')
+                .replace('image.tmdb.org/t/p/w500/', 'image.tmdb.org/t/p/w342/')}
               alt={data.mostCollectedItem.title}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>
