@@ -14,6 +14,19 @@ interface HeroBannerProps {
   logos: Promise<string | undefined>[];
 }
 
+// Persist resolved logos and loaded hero images across client-side navigations
+// so returning to Home/Anime renders from memory and browser cache with no flash.
+const resolvedLogos = new Map<string, string | null>();
+const loadedHeroImages = new Set<string>();
+
+function getHeroCacheKey(movie: Movie): string {
+  return `${movie.mediaKind ?? 'movie'}:${movie.id}`;
+}
+
+function getHeroImageKey(movie: Movie): string {
+  return `${movie.backdropPath}|${movie.posterPath ?? ''}`;
+}
+
 function HeroTitle({ title }: { title: string }) {
   return (
     <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white drop-shadow-lg leading-tight break-words max-w-full pointer-events-none">
@@ -22,8 +35,7 @@ function HeroTitle({ title }: { title: string }) {
   );
 }
 
-function HeroLogo({ title, logo, active }: { title: string; logo: Promise<string | undefined>; active: boolean }) {
-  const src = use(logo);
+function HeroLogoImage({ title, src, active }: { title: string; src?: string; active: boolean }) {
   if (!src) return <HeroTitle title={title} />;
   return (
     <div className="relative h-20 w-48 sm:h-28 sm:w-72 md:h-32 md:w-[360px] lg:h-36 lg:w-[410px] mb-1 drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-none">
@@ -34,13 +46,35 @@ function HeroLogo({ title, logo, active }: { title: string; logo: Promise<string
         className="object-contain object-center md:object-left"
         sizes="(max-width: 768px) 240px, 410px"
         loading={active ? 'eager' : 'lazy'}
+        decoding={active ? 'sync' : 'async'}
       />
     </div>
   );
 }
 
+function ResolvedHeroLogo({ cacheKey, title, logo, active }: { cacheKey: string; title: string; logo: Promise<string | undefined>; active: boolean }) {
+  const src = use(logo);
+  useEffect(() => {
+    resolvedLogos.set(cacheKey, src ?? null);
+  }, [cacheKey, src]);
+  return <HeroLogoImage title={title} src={src} active={active} />;
+}
+
+function HeroLogo({ cacheKey, title, logo, active }: { cacheKey: string; title: string; logo: Promise<string | undefined>; active: boolean }) {
+  const cached = resolvedLogos.get(cacheKey);
+  if (cached !== undefined) {
+    return <HeroLogoImage title={title} src={cached ?? undefined} active={active} />;
+  }
+  return (
+    <Suspense fallback={<HeroTitle title={title} />}>
+      <ResolvedHeroLogo cacheKey={cacheKey} title={title} logo={logo} active={active} />
+    </Suspense>
+  );
+}
+
 export function HeroBanner({ movies, logos }: HeroBannerProps) {
-  const [firstImageReady, setFirstImageReady] = useState(false);
+  const firstImageKey = movies[0] ? getHeroImageKey(movies[0]) : '';
+  const [firstImageReady, setFirstImageReady] = useState(() => Boolean(firstImageKey && loadedHeroImages.has(firstImageKey)));
   const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [modalPosition, setModalPosition] = useState<{ x: number; y: number; align?: 'top' | 'bottom' } | null>(null);
@@ -48,8 +82,16 @@ export function HeroBanner({ movies, logos }: HeroBannerProps) {
   const pathname = usePathname();
 
   const hero = useRef<HTMLElement>(null);
+  const activeImg = useRef<HTMLImageElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (firstImageReady || !activeImg.current?.complete) return;
+    const movie = movies[activeIndex];
+    if (movie) loadedHeroImages.add(getHeroImageKey(movie));
+    setFirstImageReady(true);
+  }, [activeIndex, firstImageReady, movies]);
 
   function goToSlide(nextIndex: number) {
     if (movies.length === 0) return;
@@ -180,8 +222,16 @@ export function HeroBanner({ movies, logos }: HeroBannerProps) {
             <picture className="absolute inset-0 w-full h-full">
               {poster && <source media="(width < 48rem)" srcSet={poster.srcSet ?? poster.src} sizes={poster.sizes} />}
               {/* getImageProps generates the responsive sources for the picture element. */}
-              <img {...backdrop} alt="" draggable={false}
-                onLoad={() => setFirstImageReady(true)}
+              <img
+                {...backdrop}
+                ref={isActive ? activeImg : undefined}
+                alt=""
+                draggable={false}
+                decoding={isActive ? 'sync' : 'async'}
+                onLoad={() => {
+                  loadedHeroImages.add(getHeroImageKey(movie));
+                  setFirstImageReady(true);
+                }}
                 onError={() => setFirstImageReady(true)}
               />
             </picture>
@@ -198,9 +248,7 @@ export function HeroBanner({ movies, logos }: HeroBannerProps) {
                 }`}
               >
                 {/* Movie Logo / Title */}
-                <Suspense fallback={<HeroTitle title={movie.title} />}>
-                  <HeroLogo title={movie.title} logo={logos[index]} active={isActive} />
-                </Suspense>
+                <HeroLogo cacheKey={getHeroCacheKey(movie)} title={movie.title} logo={logos[index]} active={isActive} />
 
                 {/* Metadata Row (clean Cinejoy style) */}
                 <div className="flex flex-wrap justify-center md:justify-start items-center gap-2.5 text-xs sm:text-[14px] font-medium text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)] pointer-events-none">
@@ -319,7 +367,7 @@ export function HeroBanner({ movies, logos }: HeroBannerProps) {
           title: movies[activeIndex].title,
           posterPath: movies[activeIndex].posterPath,
           backdropPath: movies[activeIndex].backdropPath,
-          logoPath: modalPosition ? use(logos[activeIndex]) : undefined,
+          logoPath: modalPosition ? (resolvedLogos.get(getHeroCacheKey(movies[activeIndex])) ?? undefined) : undefined,
           releaseYear: movies[activeIndex].releaseYear,
           voteAverage: movies[activeIndex].voteAverage,
           genres: movies[activeIndex].genres,
